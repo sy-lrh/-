@@ -1,0 +1,5 @@
+Module,Item,Addr,DataType,Scale,Unit,AccessRights
+参数表,输送速度_设置值,D100,Word,0.001,m/min,RW
+参数表,运行时间累积,D102,DWord,0.1,h,R
+监控,泵浦运行状态,D110.0,Bit,1,,R
+报警,急停报警,D120.0,Bit,1,,R

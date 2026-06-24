@@ -1,0 +1,18 @@
+[
+  {
+    "DeviceName": "OSP抗氧化线-本机模拟",
+    "IP": "127.0.0.1",
+    "Port": 6000,
+    "PointFilePath": "Config/Points/sample-points.csv",
+    "IsEnabled": true,
+    "Protocol": "ASCII"
+  },
+  {
+    "DeviceName": "显影线-本机模拟",
+    "IP": "127.0.0.1",
+    "Port": 6001,
+    "PointFilePath": "Config/Points/sample-points.csv",
+    "IsEnabled": false,
+    "Protocol": "ASCII"
+  }
+]

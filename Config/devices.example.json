@@ -1,0 +1,18 @@
+[
+  {
+    "DeviceName": "OSP抗氧化线",
+    "IP": "192.0.2.10",
+    "Port": 6000,
+    "PointFilePath": "Config/Points/sample-points.csv",
+    "IsEnabled": true,
+    "Protocol": "ASCII"
+  },
+  {
+    "DeviceName": "显影线",
+    "IP": "192.0.2.11",
+    "Port": 6000,
+    "PointFilePath": "Config/Points/sample-points.csv",
+    "IsEnabled": false,
+    "Protocol": "ASCII"
+  }
+]

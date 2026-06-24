@@ -1,0 +1,373 @@
+<Window x:Class="Communication.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:Communication"
+        mc:Ignorable="d"
+        Title="工业PLC通讯监控系统 (三菱 MC 协议)" Height="768" Width="1200"
+        WindowStartupLocation="CenterScreen" Background="#F4F6F9"
+        Closed="Window_Closed">
+
+    <!-- 窗口级样式资源 -->
+    <Window.Resources>
+        <!-- 侧边栏卡片样式 -->
+        <Style x:Key="DeviceCardStyle" TargetType="ListBoxItem">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#E2E8F0"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Margin" Value="0,0,0,5"/>
+            <Setter Property="Padding" Value="12"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border Background="{TemplateBinding Background}" 
+                                BorderBrush="{TemplateBinding BorderBrush}" 
+                                BorderThickness="{TemplateBinding BorderThickness}" 
+                                CornerRadius="8" 
+                                Margin="{TemplateBinding Margin}"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter />
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="#EBF8FF"/>
+                    <Setter Property="BorderBrush" Value="#3182CE"/>
+                    <Setter Property="BorderThickness" Value="1.5"/>
+                </Trigger>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#F7FAFC"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- 现代页签 TabControl 样式 -->
+        <Style TargetType="TabItem">
+            <Setter Property="HeaderTemplate">
+                <Setter.Value>
+                    <DataTemplate>
+                        <ContentPresenter Content="{TemplateBinding Content}">
+                            <ContentPresenter.Resources>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="FontSize" Value="14"/>
+                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                    <Setter Property="Foreground" Value="#4A5568"/>
+                                    <Setter Property="Padding" Value="15,6"/>
+                                </Style>
+                            </ContentPresenter.Resources>
+                        </ContentPresenter>
+                    </DataTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <!-- 头部栏 -->
+            <RowDefinition Height="65"/>
+            <!-- 主内容区 -->
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- 头部导航栏 -->
+        <Border Grid.Row="0" Background="#1A202C" Padding="20,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="工业PLC通讯并发控制台" FontSize="20" FontWeight="Bold" Foreground="White"/>
+                    <Border CornerRadius="10" Background="#3182CE" Margin="15,0,0,0" Padding="8,3" VerticalAlignment="Center">
+                        <TextBlock Text="MC 协议 Q系列/L系列/R系列" FontSize="11" Foreground="White" FontWeight="Bold"/>
+                    </Border>
+                </StackPanel>
+
+            </Grid>
+        </Border>
+
+        <!-- 主内容区 -->
+        <Grid Grid.Row="1" Margin="15">
+            <Grid.ColumnDefinitions>
+                <!-- 设备列表 -->
+                <ColumnDefinition Width="320"/>
+                <!-- 点位监控详情 -->
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Left column: Devices List -->
+            <Grid Grid.Column="0" Margin="0,0,15,0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <TextBlock Grid.Row="0" Text="PLC 设备清单 (8台)" FontSize="15" FontWeight="Bold" Foreground="#2D3748" Margin="0,0,0,10"/>
+
+                <ListBox x:Name="DeviceListBox" Grid.Row="1" Background="Transparent" BorderThickness="0"
+                         ItemContainerStyle="{StaticResource DeviceCardStyle}"
+                         ItemsSource="{Binding Devices}" SelectedItem="{Binding SelectedDevice, Mode=TwoWay}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+
+                                <!-- 状态指示灯 -->
+                                <Ellipse Grid.Column="0" Width="12" Height="12" Margin="0,0,12,0" VerticalAlignment="Center">
+                                    <Ellipse.Style>
+                                        <Style TargetType="Ellipse">
+                                            <Setter Property="Fill" Value="#CBD5E0"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsConnected}" Value="True">
+                                                    <Setter Property="Fill" Value="#48BB78"/>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding IsConnected}" Value="False">
+                                                    <Setter Property="Fill" Value="#F56565"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Ellipse.Style>
+                                </Ellipse>
+
+                                <!-- 设备名 and IP -->
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding DeviceName}" FontSize="14" FontWeight="Bold" Foreground="#2D3748"/>
+                                    <TextBlock  FontSize="12" Margin="0,3,0,0">
+                                        <Run Text="{Binding IP, Mode=OneWay}"  Foreground="#718096"/>
+                                        <Run Text=":" Foreground="#718096"/>
+                                        <Run Text="{Binding Port, Mode=OneWay}"  Foreground="#718096"/>
+                                    </TextBlock>
+                                </StackPanel>
+
+                                <!-- 运行状态标签 -->
+                                <Border Grid.Column="2" CornerRadius="12" Padding="8,4" VerticalAlignment="Center">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Background" Value="#EDF2F7"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsConnected}" Value="True">
+                                                    <Setter Property="Background" Value="#DEF7EC"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <TextBlock FontSize="11" FontWeight="Bold">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Text" Value="已断开"/>
+                                                <Setter Property="Foreground" Value="#4A5568"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsConnected}" Value="True">
+                                                        <Setter Property="Text" Value="已连接"/>
+                                                        <Setter Property="Foreground" Value="#03543F"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </Border>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Grid>
+
+            <!-- Right column: Points view and write -->
+            <Border Grid.Column="1" Background="White" CornerRadius="8" BorderBrush="#E2E8F0" BorderThickness="1" Padding="15">
+                <Grid>
+                    <!-- Empty State Panel -->
+                    <StackPanel x:Name="EmptyStatePanel" Visibility="{Binding EmptyStateVisibility}" VerticalAlignment="Center" HorizontalAlignment="Center">
+                        <TextBlock Text="🔌" FontSize="48" HorizontalAlignment="Center" Margin="0,0,0,15"/>
+                        <TextBlock Text="请在左侧列表中选择一台 PLC 开展设备监控与数据下发" FontSize="15" Foreground="#718096" FontWeight="SemiBold"/>
+                    </StackPanel>
+
+                    <!-- Details monitor Grid -->
+                    <Grid x:Name="DetailGrid" Visibility="{Binding DetailVisibility}">
+                        <Grid.RowDefinitions>
+                            <!-- Header -->
+                            <RowDefinition Height="Auto"/>
+                            <!-- Tabs content -->
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <!-- Header info -->
+                        <Border Grid.Row="0" BorderBrush="#E2E8F0" BorderThickness="0,0,0,1" Padding="0,0,0,12" Margin="0,0,0,10">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock x:Name="SelectedDeviceTitle" Text="{Binding SelectedDevice.DeviceName}" FontSize="18" FontWeight="Bold" Foreground="#1A202C"/>
+                                    <TextBlock x:Name="SelectedDeviceIp" Text="{Binding DeviceInfoText}" FontSize="13" Foreground="#718096" Margin="0,4,0,0"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="连接状态: " FontSize="13" Foreground="#4A5568" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="SelectedDeviceStatus" FontSize="13" FontWeight="Bold" VerticalAlignment="Center">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Text" Value="未连接"/>
+                                                <Setter Property="Foreground" Value="#F56565"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding SelectedDevice.IsConnected}" Value="True">
+                                                        <Setter Property="Text" Value="已连接"/>
+                                                        <Setter Property="Foreground" Value="#48BB78"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <!-- Tabs (Params / Alarms) -->
+                        <TabControl Grid.Row="1" Background="Transparent" BorderThickness="0" Margin="0,5,0,0">
+                            
+                            <!-- Tab: Parameters -->
+                            <TabItem Header=" 📊 参数监控与写下发 ">
+                                <Grid Margin="0,15,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="280"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <Grid Grid.Column="0">
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="*"/>
+                                        </Grid.RowDefinitions>
+                                        
+                                        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,10">
+                                            <TextBlock Text="🔍 过滤参数:" VerticalAlignment="Center" Foreground="#4A5568" FontWeight="Bold" Margin="0,0,8,0"/>
+                                            <TextBox x:Name="SearchParamTxt" Width="220" Padding="6,4" VerticalAlignment="Center"
+                                                     BorderBrush="#CBD5E0" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"/>
+                                            <TextBlock Text="(支持按点位名称或地址搜索)" FontSize="12" Foreground="#A0AEC0" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                                        </StackPanel>
+
+                                        <!-- Params DataGrid -->
+                                        <DataGrid x:Name="ParamDataGrid" Grid.Row="1" AutoGenerateColumns="False" CanUserSortColumns="False" 
+                                                  IsReadOnly="True" GridLinesVisibility="Horizontal" HeadersVisibility="Column"
+                                                  EnableRowVirtualization="True" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                                                  BorderThickness="1" BorderBrush="#E2E8F0" Background="White" RowHeaderWidth="0"
+                                                  ItemsSource="{Binding ParamView}" SelectedItem="{Binding SelectedParam, Mode=TwoWay}">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="参数项 (点位描述)" Binding="{Binding Item}" Width="2*"/>
+                                            <DataGridTextColumn Header="寄存器地址" Binding="{Binding Addr}" Width="1*"/>
+                                            <DataGridTextColumn Header="当前值" Binding="{Binding Data}" Width="1*">
+                                                <DataGridTextColumn.ElementStyle>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="FontWeight" Value="Bold"/>
+                                                        <Setter Property="Foreground" Value="#2B6CB0"/>
+                                                    </Style>
+                                                </DataGridTextColumn.ElementStyle>
+                                            </DataGridTextColumn>
+                                            <DataGridTextColumn Header="单位" Binding="{Binding Unit}" Width="0.8*"/>
+                                            <DataGridTextColumn Header="比率 (Scale)" Binding="{Binding Scale}" Width="0.8*"/>
+                                            <DataGridTextColumn Header="数据类型" Binding="{Binding DataType}" Width="0.8*"/>
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                    </Grid>
+
+                                    <!-- Side write panel -->
+                                    <Border Grid.Column="1" Margin="15,0,0,0" Background="#F7FAFC" CornerRadius="8" BorderBrush="#E2E8F0" BorderThickness="1" Padding="15">
+                                        <StackPanel>
+                                            <TextBlock Text="⚙️ 数据值下发修改" FontSize="14" FontWeight="Bold" Foreground="#2D3748" Margin="0,0,0,15"/>
+                                            
+                                            <TextBlock Text="选中参数:" FontSize="12" Foreground="#4A5568" Margin="0,0,0,5"/>
+                                            <TextBox x:Name="SelectedParamNameTxt" IsReadOnly="True" Background="#EDF2F7" Padding="8,5" BorderBrush="#CBD5E0" Margin="0,0,0,12" Text="{Binding SelectedParam.Item, Mode=OneWay}"/>
+                                            
+                                            <TextBlock Text="PLC 寄存器地址:" FontSize="12" Foreground="#4A5568" Margin="0,0,0,5"/>
+                                            <TextBox x:Name="SelectedParamAddrTxt" IsReadOnly="True" Background="#EDF2F7" Padding="8,5" BorderBrush="#CBD5E0" Margin="0,0,0,12" Text="{Binding SelectedParam.Addr, Mode=OneWay}"/>
+
+                                            <TextBlock x:Name="WriteTypeHintLabel" Text="{Binding WriteTypeHint}" FontSize="12" Foreground="#4A5568" Margin="0,0,0,5"/>
+                                            <TextBox x:Name="WriteValueTxt" Padding="8,5" BorderBrush="#CBD5E0" Margin="0,0,0,5" Text="{Binding WriteValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanWrite}"/>
+                                            <TextBlock x:Name="WriteRangeHintLabel" Text="{Binding WriteRangeHint}" FontSize="11" Foreground="#A0AEC0" TextWrapping="Wrap" Margin="0,0,0,15"/>
+
+                                            <!--<Button x:Name="WriteBtn" Content="写入 PLC 点位" Command="{Binding WriteCommand}" Height="36" Background="#3182CE" Foreground="White" FontWeight="Bold" BorderThickness="0">
+                                                <Button.Resources>
+                                                    <Style TargetType="Border">
+                                                        <Setter Property="CornerRadius" Value="4"/>
+                                                    </Style>
+                                                </Button.Resources>
+                                            </Button>-->
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+                            </TabItem>
+
+                            <!-- Tab: Alarms -->
+                            <TabItem Header=" 🚨 设备报警监测 ">
+                                <Grid Margin="0,15,0,0">
+                                    <!-- Alarms DataGrid -->
+                                    <DataGrid x:Name="AlarmDataGrid" AutoGenerateColumns="False" CanUserSortColumns="False" 
+                                              IsReadOnly="True" GridLinesVisibility="Horizontal" HeadersVisibility="Column"
+                                              EnableRowVirtualization="True" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                                              BorderThickness="1" BorderBrush="#E2E8F0" Background="White" RowHeaderWidth="0"
+                                              ItemsSource="{Binding AlarmView}">
+                                        <DataGrid.RowStyle>
+                                            <Style TargetType="DataGridRow">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Data}" Value="True">
+                                                        <Setter Property="Background" Value="#FFF5F5"/>
+                                                        <Setter Property="Foreground" Value="#C53030"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </DataGrid.RowStyle>
+                                        <DataGrid.Columns>
+                                            <DataGridTemplateColumn Header="报警状态" Width="100">
+                                                <DataGridTemplateColumn.CellTemplate>
+                                                    <DataTemplate>
+                                                        <Border CornerRadius="4" Padding="5,2" HorizontalAlignment="Center">
+                                                            <Border.Style>
+                                                                <Style TargetType="Border">
+                                                                    <Setter Property="Background" Value="#EDF2F7"/>
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding Data}" Value="True">
+                                                                            <Setter Property="Background" Value="#FEB2B2"/>
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </Border.Style>
+                                                            <TextBlock FontSize="11" FontWeight="Bold" HorizontalAlignment="Center">
+                                                                <TextBlock.Style>
+                                                                    <Style TargetType="TextBlock">
+                                                                        <Setter Property="Text" Value="正常"/>
+                                                                        <Setter Property="Foreground" Value="#4A5568"/>
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding Data}" Value="True">
+                                                                                <Setter Property="Text" Value="⚠️ 报警"/>
+                                                                                <Setter Property="Foreground" Value="#9B2C2C"/>
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </TextBlock.Style>
+                                                            </TextBlock>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
+                                            <DataGridTextColumn Header="报警描述 (警报叙述)" Binding="{Binding Item}" Width="3*"/>
+                                            <DataGridTextColumn Header="报警检测地址" Binding="{Binding Addr}" Width="1*"/>
+                                            <DataGridTextColumn Header="数据类型" Binding="{Binding DataType}" Width="0.8*"/>
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </Grid>
+                            </TabItem>
+                        </TabControl>
+                    </Grid>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>
